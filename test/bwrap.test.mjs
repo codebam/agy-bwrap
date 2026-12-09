@@ -49,7 +49,7 @@ test('PreToolUse rewrites run_command into a live offline bwrap jail by default'
     ...payload,
     toolCall: { name: 'run_command', args: { CommandLine: res.overwrite.CommandLine } },
   })
-  assert.deepEqual(second, {})
+  assert.deepEqual(second, { decision: 'allow' })
 }))
 
 test('PreToolUse denies protected workspace when jail is enabled', async () => withEnv(async () => {
@@ -74,6 +74,11 @@ test('PreInvocation /bwrap commands toggle state and affect PreToolUse', async (
   // Non-/bwrap message passes through untouched.
   assert.deepEqual(await handlePreInvocation({ ...base, lastUserInput: 'hello world' }), {})
 
+  // Protojson omits invocationNum when it is 0; undefined must still be treated as 0.
+  const { invocationNum: _omitted, ...baseNoInvNum } = base
+  const statusNoInv = await handlePreInvocation({ ...baseNoInvNum, lastUserInput: '/bwrap status' })
+  assert.equal(statusNoInv.terminationBehavior, 'terminate')
+
   // /bwrap net on enables --share-net.
   const netOn = await handlePreInvocation({ ...base, lastUserInput: '/bwrap net on' })
   assert.equal(netOn.terminationBehavior, 'terminate')
@@ -92,11 +97,11 @@ test('PreInvocation /bwrap commands toggle state and affect PreToolUse', async (
   assert.match(ro.overwrite.CommandLine, /--ro-bind/)
   assert.match(execSync(ro.overwrite.CommandLine, { encoding: 'utf8' }), /ro-ok/)
 
-  // /bwrap off disables rewriting.
+  // /bwrap off disables rewriting and delegates to normal permission policy (`ask`).
   await handlePreInvocation({ ...base, lastUserInput: '/bwrap off' })
   assert.deepEqual(
     handlePreToolUse({ ...base, toolCall: { name: 'run_command', args: { CommandLine: 'echo hi' } } }),
-    {},
+    { decision: 'ask' },
   )
 
   // /bwrap on re-enables writable workspace.
@@ -110,5 +115,5 @@ test('PreInvocation /bwrap commands toggle state and affect PreToolUse', async (
   // /bwrap doctor returns markdown diagnostics.
   const doc = await handlePreInvocation({ ...base, lastUserInput: '/bwrap doctor' })
   assert.equal(doc.terminationBehavior, 'terminate')
-  assert.match(doc.injectSteps[0].systemMessage.metadata.user_markdown, /functional probe/)
+  assert.match(doc.injectSteps[0].systemMessage.systemMessage, /functional probe/)
 }))

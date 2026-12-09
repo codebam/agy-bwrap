@@ -16,17 +16,17 @@ async function readStdin() {
 }
 
 export function handlePreToolUse(payload) {
-  if (payload?.toolCall?.name !== 'run_command') return {}
+  if (payload?.toolCall?.name !== 'run_command') return { decision: 'allow' }
   const state = loadState(payload)
-  if (!state.enabled) return {}
+  if (!state.enabled) return { decision: 'ask' }
 
   const cmd = payload?.toolCall?.args?.CommandLine
-  if (typeof cmd !== 'string' || cmd.trim().length === 0) return {}
+  if (typeof cmd !== 'string' || cmd.trim().length === 0) return { decision: 'ask' }
 
   // Idempotency guard: do not double-wrap an already-jailed command line.
   try {
     const bwrap = resolveBwrap()
-    if (cmd.startsWith(`${shellQuote(bwrap.path)} '--unshare-all'`)) return {}
+    if (cmd.startsWith(`${shellQuote(bwrap.path)} '--unshare-all'`)) return { decision: 'allow' }
   } catch (error) {
     return {
       decision: 'deny',

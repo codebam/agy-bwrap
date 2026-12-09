@@ -29,10 +29,7 @@ function reply(markdown) {
     injectSteps: [
       {
         systemMessage: {
-          systemMessage: '',
-          metadata: {
-            user_markdown: markdown,
-          },
+          systemMessage: markdown,
         },
       },
     ],
@@ -66,7 +63,8 @@ function statusMarkdown(payload, state) {
 }
 
 export async function handlePreInvocation(payload) {
-  if (payload?.invocationNum !== 0) return {}
+  // Protojson omits zero-valued int32 fields, so invocationNum === 0 arrives as undefined.
+  if ((payload?.invocationNum ?? 0) !== 0) return {}
   const input = String(payload?.lastUserInput ?? '').trim()
   if (!/^\/bwrap(?:\s|$)/i.test(input)) return {}
 
