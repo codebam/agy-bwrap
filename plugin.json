@@ -1,0 +1,12 @@
+{
+  "name": "bwrap",
+  "version": "0.1.0",
+  "description": "Bubblewrap (bwrap) per-command sandbox and /bwrap controls for Antigravity.",
+  "logo": "assets/logo.svg",
+  "author": {
+    "name": "Sean Behan",
+    "url": "https://github.com/codebam"
+  },
+  "repository": "https://github.com/codebam/agy-bwrap",
+  "homepage": "https://github.com/codebam/agy-bwrap"
+}
